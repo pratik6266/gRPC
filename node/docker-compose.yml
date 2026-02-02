@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  restaurant:
+    build: .
+    command: yarn workspace @grpc-monorepo/restaurant start
+    ports:
+      - "50051:50051"
+    networks:
+      - grpc-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50051"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order:
+    build: .
+    command: yarn workspace @grpc-monorepo/order start
+    ports:
+      - "3000:3000"
+    depends_on:
+      restaurant:
+        condition: service_healthy
+    networks:
+      - grpc-network
+    environment:
+      - RESTAURANT_HOST=restaurant
+      - RESTAURANT_PORT=50051
+
+networks:
+  grpc-network:
+    driver: bridge
